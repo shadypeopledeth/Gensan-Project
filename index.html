@@ -55,6 +55,7 @@ h3{font-size:15px;margin:24px 0 0;padding-bottom:8px;border-bottom:2px solid var
   aside{border:0}#list,#detail{overflow:visible}
   #reader{position:fixed}
 }
+footer{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
 .leaflet-tooltip.pin{width:max-content;max-width:220px;white-space:normal;font:13px/1.35 "Public Sans",system-ui,sans-serif;text-align:center}
 </style></head><body>
 <header>
@@ -80,6 +81,7 @@ h3{font-size:15px;margin:24px 0 0;padding-bottom:8px;border-bottom:2px solid var
     </div>
   </div>
 </main>
+<footer>Unofficial site. <a href="about.html">About</a> <a href="about.html#terms">Terms</a> <a href="about.html#privacy">Privacy</a> <a href="about.html#contact">Report an error</a></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
 <script>
@@ -155,9 +157,16 @@ function show(code){
   const hash='#'+encodeURIComponent(code);
   if(location.hash)history.replaceState(history.state,'',hash);
   else history.pushState({fromList:true},'',hash);
-  $('share').onclick=async()=>{
-    try{await navigator.clipboard.writeText(location.href);$('share').textContent='Link copied'}
-    catch(e){$('share').textContent='Copy it from the address bar'}
+  // Use the phone's share menu where there is one, otherwise copy the link.
+  if(navigator.share)$('share').textContent='Share';
+  $('share').onclick=async e=>{
+    const button=e.currentTarget,url=location.href;
+    if(navigator.share){
+      try{await navigator.share({title:p.title||code,text:(p.title||code)+' ('+peso(p.amount)+')',url});return}
+      catch(err){if(err.name==='AbortError')return}
+    }
+    try{await navigator.clipboard.writeText(url);button.textContent='Link copied'}
+    catch(err){button.textContent='Copy it from the address bar'}
   };
   $('back').onclick=()=>history.state?.fromList?history.back():back();
   d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{$('docname').textContent=b.dataset.f;$('viewer').src=fileUrl(b.dataset.f);$('reader').hidden=false});
