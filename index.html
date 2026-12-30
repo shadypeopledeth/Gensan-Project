@@ -53,6 +53,7 @@ h3{font-size:15px;margin:24px 0 0;padding-bottom:8px;border-bottom:2px solid var
   aside{border:0}#list,#detail{overflow:visible}
   #reader{position:fixed}
 }
+.leaflet-tooltip.pin{width:max-content;max-width:220px;white-space:normal;font:13px/1.35 "Public Sans",system-ui,sans-serif;text-align:center}
 </style></head><body>
 <header>
   <div class="brand"><img id="logo" src="logo.png" width="64" height="64" alt="Seal of the City of General Santos"><div><h1>General Santos City Projects</h1>
@@ -103,7 +104,7 @@ function render(){
   $('list').innerHTML=rows.map(p=>`<button class="row" data-c="${esc(p.code)}"><span class="title">${esc(p.title||p.code)}</span><span class="meta"><b>${peso(p.amount)}</b>${pinned(p)?'':'<span>Not on map</span>'}</span></button>`).join('')||'<p class="empty">No projects match. Try a shorter word or a project code.</p>';
   if(marks){
     marks.clearLayers();dots.clear();
-    rows.filter(pinned).forEach(p=>dots.set(p.code,L.circleMarker([p.lat,p.lng],style(false)).bindTooltip(esc(p.title||p.code)).on('click',()=>show(p.code)).addTo(marks)));
+    rows.filter(pinned).forEach(p=>dots.set(p.code,L.circleMarker([p.lat,p.lng],style(false)).bindTooltip(esc(p.title||p.code),{className:'pin',direction:'top',offset:[0,-10]}).on('click',()=>show(p.code)).addTo(marks)));
     paint();
   }
 }
