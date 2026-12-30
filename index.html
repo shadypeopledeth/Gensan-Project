@@ -107,15 +107,17 @@ function render(){
 }
 function show(code){
   const p=data.find(x=>x.code===code),d=$('detail');
-  const link=new Map((p.docs||[]).map(x=>[x.name,safe(x.url)]));
-  files.forEach(n=>{if(n.startsWith(code+'_')&&!link.has(n))link.set(n,'')});
+  // Same document can differ only in letters like .PDF and .pdf, so match loosely.
+  const key=n=>n.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const link=new Map((p.docs||[]).map(x=>[key(x.name),{name:x.name,url:safe(x.url)}]));
+  files.forEach(n=>{if(n.startsWith(code+'_'))link.set(key(n),{name:n,file:true})});
   if(!$('list').hidden)scrollPos=$('list').scrollTop;
   selected=code;$('reader').hidden=true;$('list').hidden=true;d.hidden=false;
   d.innerHTML=`<button id="back">Back to all projects</button>
   <h2>${esc(p.title||code)}</h2><div class="big">${peso(p.amount)}</div><div class="code">${esc(code)}</div>
   ${safe(p.url)?`<p><a target="_blank" rel="noopener" href="${esc(p.url)}">Open on the portal</a></p>`:''}
   <h3>Documents</h3>
-  ${[...link].map(([n,u])=>`<div class="doc"><span>${esc(n)}</span>${files.has(n)?`<button data-f="${esc(n)}">View</button>`:u?`<a target="_blank" rel="noopener" href="${esc(u)}">Open</a>`:''}</div>`).join('')||'<p class="code">No documents saved yet.</p>'}`;
+  ${[...link.values()].map(({name,url,file})=>`<div class="doc"><span>${esc(name)}</span>${file?`<button data-f="${esc(name)}">View</button>`:url?`<a target="_blank" rel="noopener" href="${esc(url)}">Open</a>`:''}</div>`).join('')||'<p class="code">No documents saved yet.</p>'}`;
   d.scrollTop=0;
   $('back').onclick=back;
   d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{$('docname').textContent=b.dataset.f;$('viewer').src=SB_URL+'/storage/v1/object/public/docs/'+encodeURIComponent(b.dataset.f);$('reader').hidden=false});
