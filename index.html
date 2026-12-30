@@ -39,8 +39,8 @@ h2{font-size:20px;line-height:1.3;letter-spacing:-.01em;margin:16px 0}
 h3{font-size:15px;margin:24px 0 0;padding-bottom:8px;border-bottom:2px solid var(--ink)}
 .doc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.actions button,.doc button,.doc a,#close{flex:none;font:inherit;font-weight:700;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);padding:5px 12px;cursor:pointer;text-decoration:none}
-.actions button:hover,.doc button:hover,.doc a:hover,#close:hover{background:var(--ink);color:#fff}
+.actions a,.actions button,.doc button,.doc a,#close{flex:none;font:inherit;font-weight:700;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);padding:5px 12px;cursor:pointer;text-decoration:none}
+.actions a:hover,.actions button:hover,.doc button:hover,.doc a:hover,#close:hover{background:var(--ink);color:#fff}
 .stage{position:relative;min-height:0;background:var(--wash)}
 #map{position:absolute;inset:0}
 #reader{position:absolute;inset:0;z-index:1000;display:flex;flex-direction:column;background:#fff}
@@ -65,8 +65,9 @@ h3{font-size:15px;margin:24px 0 0;padding-bottom:8px;border-bottom:2px solid var
   <aside>
     <div class="tools">
       <input type="search" id="q" placeholder="Search title, barangay or code" aria-label="Search projects">
-      <select id="sort" aria-label="Sort projects"><option value="high">Largest first</option><option value="low">Smallest first</option><option value="az">A to Z</option></select>
+      <select id="sort" aria-label="Sort projects"><option value="high">Largest first</option><option value="low">Smallest first</option><option value="az">A to Z</option><option value="near">Nearest to me</option></select>
     </div>
+    <p id="note" class="empty" role="status" hidden></p>
     <div id="list"></div>
     <section id="detail" hidden></section>
   </aside>
@@ -98,13 +99,32 @@ if(window.L){
 }
 const style=on=>({radius:on?12:8,color:on?'#17201c':'#fff',weight:on?3:2,fillColor:on?'#f2b705':'#0b5d46',fillOpacity:1});
 function paint(){dots.forEach((m,c)=>{m.setStyle(style(c===selected));m.setRadius(c===selected?12:8);if(c===selected)m.bringToFront()})}
+let here=null;
+// Straight-line distance in kilometres. Projects without a pin go last.
+function distance(p){
+  if(!here||!pinned(p))return 1e9;
+  const r=Math.PI/180,x=(p.lng-here.lng)*r*Math.cos((p.lat+here.lat)/2*r),y=(p.lat-here.lat)*r;
+  return Math.hypot(x,y)*6371;
+}
+function note(t){$('note').textContent=t;$('note').hidden=!t}
+function sortChanged(){
+  note('');
+  if($('sort').value!=='near'){find();return}
+  const fail=t=>{note(t);$('sort').value='high';find()};
+  if(!navigator.geolocation)return fail('This browser cannot share your location.');
+  note('Finding your location…');
+  navigator.geolocation.getCurrentPosition(
+    pos=>{if($('sort').value!=='near')return;here={lat:pos.coords.latitude,lng:pos.coords.longitude};note('Distances are in a straight line, not by road.');find()},
+    ()=>{if($('sort').value==='near')fail('Could not get your location. Allow location access and choose Nearest to me again.')},
+    {timeout:10000});
+}
 function render(){
   const q=$('q').value.trim().toLowerCase(),s=$('sort').value;
   const rows=data.filter(p=>((p.title||'')+' '+p.code).toLowerCase().includes(q));
-  rows.sort((a,b)=>s==='az'?String(a.title||a.code).localeCompare(b.title||b.code):(s==='low'?1:-1)*(Number(a.amount||0)-Number(b.amount||0)));
+  rows.sort((a,b)=>s==='near'?distance(a)-distance(b):s==='az'?String(a.title||a.code).localeCompare(b.title||b.code):(s==='low'?1:-1)*(Number(a.amount||0)-Number(b.amount||0)));
   $('total').textContent=peso(rows.reduce((t,p)=>t+Number(p.amount||0),0));
   $('count').textContent='across '+rows.length+(rows.length===1?' project':' projects');
-  $('list').innerHTML=rows.map(p=>`<button class="row" data-c="${esc(p.code)}"><span class="title">${esc(p.title||p.code)}</span><span class="meta"><b>${peso(p.amount)}</b>${pinned(p)?'':'<span>Not on map</span>'}</span></button>`).join('')||'<p class="empty">No projects match. Try a shorter word or a project code.</p>';
+  $('list').innerHTML=rows.map(p=>`<button class="row" data-c="${esc(p.code)}"><span class="title">${esc(p.title||p.code)}</span><span class="meta"><b>${peso(p.amount)}</b>${!pinned(p)?'<span>Not on map</span>':s==='near'&&here?'<span>'+distance(p).toFixed(1)+' km away</span>':''}</span></button>`).join('')||'<p class="empty">No projects match. Try a shorter word or a project code.</p>';
   if(marks){
     marks.clearLayers();dots.clear();
     rows.filter(pinned).forEach(p=>dots.set(p.code,L.circleMarker([p.lat,p.lng],style(false)).bindTooltip(esc(p.title||p.code),{className:'pin',direction:'top',offset:[0,-10]}).on('click',()=>show(p.code)).addTo(marks)));
@@ -122,7 +142,7 @@ function show(code){
   d.innerHTML=`<button id="back">Back to all projects</button>
   <h2>${esc(p.title||code)}</h2><div class="big">${peso(p.amount)}</div><div class="code">${esc(code)}</div>
   ${safe(p.url)?`<p><a target="_blank" rel="noopener" href="${esc(p.url)}">Open on the portal</a></p>`:''}
-  <div class="actions"><button id="share">Copy link</button></div>
+  <div class="actions">${pinned(p)?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(p.lat)},${Number(p.lng)}">Get directions</a>`:''}<button id="share">Copy link</button></div>
   <h3>Documents</h3>
   ${[...link.values()].map(({name,url,file})=>`<div class="doc"><span>${esc(name)}</span>${file?`<button data-f="${esc(name)}">View</button>`:url?`<a target="_blank" rel="noopener" href="${esc(url)}">Open</a>`:''}</div>`).join('')||'<p class="code">No documents saved yet.</p>'}`;
   d.scrollTop=0;
@@ -163,7 +183,7 @@ function openLink(){
 }
 addEventListener('hashchange',openLink);
 const find=()=>{if(selected)back();render()};
-$('q').oninput=find;$('sort').onchange=find;
+$('q').oninput=find;$('sort').onchange=sortChanged;
 $('list').onclick=e=>{const c=e.target.closest('[data-c]');if(c)show(c.dataset.c)};
 $('close').onclick=()=>$('reader').hidden=true;
 load();
