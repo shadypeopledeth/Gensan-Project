@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GenSan Projects</title>
+<link rel="icon" type="image/png" href="logo.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -14,6 +15,7 @@ a{color:var(--green);text-underline-offset:3px}
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:16px 24px;background:var(--green);color:#fff;border-bottom:5px solid var(--sign)}
 h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 header p{margin:4px 0 0;font-size:13px;max-width:62ch;color:#d5e6df}
+.brand{display:flex;align-items:center;gap:14px}#logo{flex:none;border-radius:50%;background:#fff}
 .total{text-align:right;font-variant-numeric:tabular-nums}
 .total strong{display:block;font-size:28px;line-height:1.1;letter-spacing:-.02em}
 .total span{font-size:13px;color:#d5e6df}
@@ -53,8 +55,8 @@ h3{font-size:15px;margin:24px 0 0;padding-bottom:8px;border-bottom:2px solid var
 }
 </style></head><body>
 <header>
-  <div><h1>General Santos City Projects</h1>
-  <p>Unofficial viewer of items in the House version of the 2027 budget, from transparency.congress.gov.ph.</p></div>
+  <div class="brand"><img id="logo" src="logo.png" width="64" height="64" alt="Seal of the City of General Santos"><div><h1>General Santos City Projects</h1>
+  <p>Unofficial viewer of items in the House version of the 2027 budget, from transparency.congress.gov.ph.</p></div></div>
   <div class="total" aria-live="polite"><strong id="total">Loading…</strong><span id="count"></span></div>
 </header>
 <main>
