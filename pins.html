@@ -23,6 +23,8 @@ function findPoints(text){
   return out;
 }
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+// Largest distance in metres between any point and the chosen pin.
+const spread=(pts,lat,lng)=>Math.max(...pts.map(([a,o])=>Math.hypot(a-lat,(o-lng)*Math.cos(lat*Math.PI/180))*111320));
 let worker=null;
 // Small stamped text: enlarge the page and read it in overlapping pieces.
 async function readByZoom(page){
@@ -75,9 +77,10 @@ $('go').onclick=async()=>{
         const pts=await readPdf(SB_URL+'/storage/v1/object/public/docs/'+encodeURIComponent(name));
         if(!pts.length){say(p.code+': no coordinates found, enter by hand');continue}
         const lat=median(pts.map(x=>x[0])).toFixed(6), lng=median(pts.map(x=>x[1])).toFixed(6);
-        const li=say(p.code+': '+lat+', '+lng+' ');
+        const far=Math.round(spread(pts,+lat,+lng)), unsure=far>500;
+        const li=say(p.code+': '+lat+', '+lng+(unsure?' (CHECK: readings differ by up to '+far+' m) ':' '));
         const a=document.createElement('a');a.href='https://www.google.com/maps?q='+lat+','+lng;a.target='_blank';a.textContent='check';li.append(a);
-        $('sql').value+=`update public.projects set lat=${lat}, lng=${lng} where code='${p.code.replace(/'/g,"''")}';\n`;
+        $('sql').value+=(unsure?'-- check first, then remove the dashes: ':'')+`update public.projects set lat=${lat}, lng=${lng} where code='${p.code.replace(/'/g,"''")}';\n`;
       }catch(e){say(p.code+': could not read ('+e.message+')')}
     }
     $('status').textContent='Done.';
