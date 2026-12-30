@@ -24,19 +24,33 @@ function findPoints(text){
 }
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
 let worker=null;
+// Small stamped text: enlarge the page and read it in overlapping pieces.
+async function readByZoom(page){
+  if(!worker){worker=await Tesseract.createWorker('eng');await worker.setParameters({tessedit_pageseg_mode:'11'})}
+  const scale=Math.min(6,4000/page.getViewport({scale:1}).width), vp=page.getViewport({scale});
+  const full=document.createElement('canvas');full.width=vp.width;full.height=vp.height;
+  await page.render({canvasContext:full.getContext('2d'),viewport:vp}).promise;
+  const cols=2, rows=5, w=full.width/cols, h=full.height/rows;
+  // first pass as is, second pass in high-contrast black and white
+  for(const filter of ['grayscale(1)','grayscale(1) contrast(2.5)']){
+    let found=[];
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const tile=document.createElement('canvas');tile.width=w*1.2;tile.height=h*1.25;
+      const x=tile.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,tile.width,tile.height);x.filter=filter;
+      x.drawImage(full,c*w-w*.1,r*h-h*.125,tile.width,tile.height,0,0,tile.width,tile.height);
+      found=found.concat(findPoints((await worker.recognize(tile)).data.text));
+    }
+    if(found.length)return found;
+  }
+  return [];
+}
 async function readPdf(url){
   const pdf=await pdfjsLib.getDocument(url).promise;
   let points=[];
   for(let n=1;n<=Math.min(pdf.numPages,8);n++){
     const page=await pdf.getPage(n);
     let found=findPoints((await page.getTextContent()).items.map(i=>i.str).join(' '));
-    if(!found.length){
-      const vp=page.getViewport({scale:2.5}), c=document.createElement('canvas');
-      c.width=vp.width;c.height=vp.height;
-      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-      worker=worker||await Tesseract.createWorker('eng');
-      found=findPoints((await worker.recognize(c)).data.text);
-    }
+    if(!found.length)found=await readByZoom(page);
     points=points.concat(found);
   }
   return points;
