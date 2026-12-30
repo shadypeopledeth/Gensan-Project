@@ -142,7 +142,7 @@ function show(code){
   d.innerHTML=`<button id="back">Back to all projects</button>
   <h2>${esc(p.title||code)}</h2><div class="big">${peso(p.amount)}</div><div class="code">${esc(code)}</div>
   ${safe(p.url)?`<p><a target="_blank" rel="noopener" href="${esc(p.url)}">Open on the portal</a></p>`:''}
-  <div class="actions">${pinned(p)?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(p.lat)},${Number(p.lng)}">Get directions</a>`:''}<button id="share">Copy link</button></div>
+  <div class="actions">${pinned(p)?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(p.lat)},${Number(p.lng)}">Get directions</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(p.lat)},${Number(p.lng)}">Street View</a>`:''}<button id="share">Copy link</button></div>
   <h3>Documents</h3>
   ${[...link.values()].map(({name,url,file})=>`<div class="doc"><span>${esc(name)}</span>${file?`<button data-f="${esc(name)}">View</button>`:url?`<a target="_blank" rel="noopener" href="${esc(url)}">Open</a>`:''}</div>`).join('')||'<p class="code">No documents saved yet.</p>'}`;
   d.scrollTop=0;
